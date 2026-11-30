@@ -12,6 +12,16 @@ export default defineConfig({
           hookTimeout: 30_000,
         },
       },
+      {
+        extends: './web/vite.config.ts',
+        root: './web',
+        test: {
+          name: 'web',
+          environment: 'jsdom',
+          include: ['src/**/*.test.{ts,tsx}'],
+          setupFiles: ['src/test/setup.ts'],
+        },
+      },
     ],
   },
 });
