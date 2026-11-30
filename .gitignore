@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.data/
+.vercel/
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+blob-report/
+.superpowers/
+*.log
