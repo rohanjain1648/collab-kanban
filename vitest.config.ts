@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Each server test file boots an embedded Postgres (PGlite); unbounded parallelism exhausts
+    // memory on ordinary laptops (workers crash or time out). Four workers keep the run stable.
+    maxWorkers: 4,
     projects: [
       {
         test: {

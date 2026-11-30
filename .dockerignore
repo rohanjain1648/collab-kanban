@@ -1,0 +1,12 @@
+node_modules
+.git
+.vercel
+.data
+.superpowers
+web/dist
+test-results
+playwright-report
+blob-report
+.env
+.env.*
+*.log
