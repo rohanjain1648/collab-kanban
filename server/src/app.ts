@@ -1,10 +1,13 @@
+import { timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { chaosMiddleware } from './http/chaos.js';
-import { errorHandler, notFoundHandler } from './http/errors.js';
+import { errorHandler, HttpError, notFoundHandler } from './http/errors.js';
 import type { EventHub } from './realtime/hub.js';
+import { eventsHandler } from './realtime/sse.js';
+import { pruneEvents } from './tasks/repository.js';
 import { taskRoutes } from './tasks/routes.js';
 import type { BoardService } from './tasks/service.js';
 
@@ -30,12 +33,26 @@ export function createApp(deps: AppDeps): Express {
 
   app.use(chaosMiddleware(deps.config));
   app.use('/api', taskRoutes(deps.service));
+  app.get('/api/events', eventsHandler(deps));
+  app.get('/api/cron/maintenance', async (req, res) => {
+    if (deps.config.cronSecret && !bearerMatches(req.get('authorization'), deps.config.cronSecret)) {
+      throw new HttpError(401, 'UNAUTHORIZED', 'Missing or invalid cron secret.');
+    }
+    const pruned = await pruneEvents(deps.db, deps.config.eventRetention);
+    res.json({ ok: true, pruned });
+  });
   app.use('/api', notFoundHandler);
 
   if (deps.config.serveStatic) serveFrontend(app, path.resolve(deps.config.serveStatic));
 
   app.use(errorHandler);
   return app;
+}
+
+function bearerMatches(header: string | undefined, secret: string): boolean {
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const actual = Buffer.from(header ?? '');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 /** Standalone mode: serve the built SPA, with index.html as the fallback for client-side URLs. */
