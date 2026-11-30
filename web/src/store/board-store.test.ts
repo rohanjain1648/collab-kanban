@@ -194,6 +194,14 @@ describe('optimistic updates and rollback', () => {
     expect(notify.error).toHaveBeenCalledTimes(1);
   });
 
+  test('a move to another column sends its position even when the number happens to be unchanged', async () => {
+    const task = makeTask({ status: 'todo', position: 1024 });
+    await loaded([task]);
+    store.moveTask(task.id, 'done', 1024);
+    await flush();
+    expect(api.last('updateTask').args).toEqual([task.id, { status: 'done', position: 1024 }]);
+  });
+
   test('an update that changes nothing sends no request', async () => {
     const task = makeTask({ priority: 'low' });
     await loaded([task]);

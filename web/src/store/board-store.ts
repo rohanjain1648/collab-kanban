@@ -222,6 +222,8 @@ export class BoardStore {
       Object.entries(patch).filter(([field, value]) => value !== undefined && current[field as keyof Task] !== value),
     ) as TaskPatch;
     if (Object.keys(changes).length === 0) return;
+    // A position only means something within a column: keep it with a status change even if the number matches.
+    if (changes.status !== undefined && patch.position !== undefined) changes.position = patch.position;
     const op: PendingOp = { opId: this.nextOpId(), taskId: id, kind: 'update', patch: changes };
     this.enqueue(op, verb, current.title, () => this.deps.api.updateTask(id, changes));
   }
