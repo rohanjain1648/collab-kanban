@@ -272,7 +272,7 @@ view      = fold(pending, confirmed) → grouped by status, sorted by (position,
 
 ## 14. Builder's calls (made without asking; easy to change)
 
-- **Locations:** the repo lives in `D:\downloads\hoichoi\collab-kanban`, and the GitHub repo is named `collab-kanban`.
+- **Locations:** the repository (local and on GitHub) is named `collab-kanban`.
 - **Identity:** no login. Each browser gets a random friendly display name, which can be edited. Each tab gets
   its own client id.
 - **Failures:** default simulated failure rate is 10%, applied to all non-SSE requests.
