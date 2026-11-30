@@ -4,9 +4,13 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 async function openBoard(browser: Browser, name: string, path = '/'): Promise<Page> {
   const context = await browser.newContext();
   await context.addInitScript((displayName) => {
-    // Every test starts from the server's default failure rate (0 in the local E2E server).
     window.localStorage.setItem('kanban.displayName', displayName);
-    window.localStorage.removeItem('kanban.chaos');
+    // Turn simulated failures off for this browser so runs against a deployment (10% by default)
+    // are deterministic; the rollback test forces 100% itself.
+    if (!window.sessionStorage.getItem('e2e.initialised')) {
+      window.localStorage.setItem('kanban.chaos', JSON.stringify({ failureRate: 0, latencyMs: 0 }));
+      window.sessionStorage.setItem('e2e.initialised', '1');
+    }
   }, name);
   const page = await context.newPage();
   await page.goto(path);

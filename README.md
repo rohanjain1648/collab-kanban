@@ -2,8 +2,8 @@
 
 A collaborative Kanban board. Several people edit the same board, and everyone's changes appear live without a reload. The frontend is React + TypeScript, the API is Node.js (Express) on Postgres, and live updates arrive over a resumable Server-Sent Events stream.
 
-**Live demo:** LIVE_URL_PLACEHOLDER
-**Repository:** REPO_URL_PLACEHOLDER
+**Live demo:** https://collab-kanban-live.vercel.app
+**Repository:** https://github.com/rohanjain1648/collab-kanban
 
 To see collaboration in action, open the demo in two windows (for example a normal and a private window). Then move or edit a card in one and watch it change in the other.
 
