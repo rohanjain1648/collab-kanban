@@ -1,1 +1,94 @@
 @import 'tailwindcss';
+
+/*
+ * Design tokens. Cool "production paper" ground, deep ink text, and one cobalt accent reserved
+ * for live collaboration and focus. Priority colours double as the strip band on each card.
+ */
+@theme {
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-paper: #edf0f3;
+  --color-lane: #e2e7ed;
+  --color-surface: #ffffff;
+  --color-ink: #18212d;
+  --color-ink-soft: #3a4553;
+  --color-muted: #5f6b7a;
+  --color-line: #d3dae2;
+  --color-cobalt: #2f5bff;
+  --color-cobalt-soft: #e3e9ff;
+
+  --color-high: #e5484d;
+  --color-medium: #e8a317;
+  --color-low: #2ba88a;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
+}
+
+/* A card someone else just changed: one ring pulse in the collaborator's colour, plus their name. */
+@keyframes remote-ring {
+  0% {
+    box-shadow: 0 0 0 3px var(--flash-color, var(--color-cobalt));
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+@keyframes remote-tag {
+  0%,
+  65% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes remote-tag-still {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.remote-ring {
+  animation: remote-ring 1.8s ease-out forwards;
+}
+
+.remote-tag {
+  animation: remote-tag 2.2s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remote-ring {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--flash-color, var(--color-cobalt));
+    opacity: 0.6;
+  }
+
+  .remote-tag {
+    animation: remote-tag-still 2.2s linear forwards;
+  }
+}
