@@ -28,17 +28,19 @@ export function Header({
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/90 backdrop-blur-sm">
       <div className="flex items-center gap-3 px-4 pt-3.5 sm:px-6">
         <Logo />
-        <h1 className="text-[23px] leading-none font-bold tracking-tight font-stretch-condensed">Collab Kanban</h1>
+        <h1 className="text-[20px] leading-none font-bold tracking-tight whitespace-nowrap font-stretch-condensed sm:text-[23px]">
+          Collab Kanban
+        </h1>
         <ConnectionBadge status={connection} />
         <div className="ml-auto flex items-center gap-1.5">
           <SettingsMenu />
           <button
             type="button"
             onClick={onNewTask}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-ink-soft sm:px-3.5"
           >
             <Plus aria-hidden className="size-4" strokeWidth={2.5} />
-            New task
+            <span className="sr-only sm:not-sr-only">New task</span>
           </button>
         </div>
       </div>

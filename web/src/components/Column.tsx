@@ -41,7 +41,7 @@ export function Column({
       className="flex min-w-[17rem] flex-col rounded-[10px] bg-lane/80 p-2 lg:min-w-0"
     >
       <header className="flex items-baseline gap-2 px-1.5 pt-1 pb-2.5">
-        <h2 id={headingId} className="text-[19px] leading-none font-bold tracking-tight font-stretch-condensed">
+        <h2 id={headingId} className="text-[19px] leading-none font-bold font-stretch-condensed">
           {title}
         </h2>
         <span className="text-sm font-medium text-muted tabular-nums">{count}</span>

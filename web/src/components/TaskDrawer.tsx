@@ -41,7 +41,7 @@ export function TaskDrawer({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-ink/20 data-[state=open]:animate-[fade-in_160ms_ease-out] motion-reduce:animate-none" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/20 data-[state=open]:animate-[fade-in_160ms_ease-out] motion-reduce:animate-none" />
         <Dialog.Content
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => {
@@ -55,7 +55,7 @@ export function TaskDrawer({
               target.focus();
             }
           }}
-          className="fixed inset-y-0 right-0 flex w-full max-w-[460px] flex-col bg-surface shadow-2xl shadow-ink/20 outline-none data-[state=open]:animate-[drawer-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[460px] flex-col bg-surface shadow-2xl shadow-ink/20 outline-none data-[state=open]:animate-[drawer-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none"
         >
           {state?.mode === 'create' && (
             <CreateForm key={`create-${state.status}`} initialStatus={state.status} onDone={onClose} suggestionsId={suggestionsId} />
