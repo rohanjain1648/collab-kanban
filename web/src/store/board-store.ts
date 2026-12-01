@@ -55,7 +55,7 @@ const MAX_REMOTE_CHANGES = 200;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function shortTitle(title: string): string {
-  return title.length > 40 ? `${title.slice(0, 39)}â€¦` : title;
+  return title.length > 40 ? `${title.slice(0, 39)}…` : title;
 }
 
 function failureMessage(verb: Verb, title: string, error: ApiError): string {

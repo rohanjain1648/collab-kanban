@@ -51,7 +51,7 @@ Settings are environment variables, all optional. See [`.env.example`](.env.exam
 | URL state | `?q=`, `?priority=` and `?assignee=` (repeatable), plus `?task=` for the open drawer. Restored on refresh and on back/forward. |
 
 **Also included:**
-- The API fails on purpose, with a per-browser control in âš™ (see [Simulated failures](#simulated-failures)).
+- The API fails on purpose, with a per-browser control in ⚙ (see [Simulated failures](#simulated-failures)).
 - **Who's online:** avatars in the header for everyone connected, including people on other server instances (your own is marked *(you)*).
 - A connection badge (Live, Reconnecting or Offline).
 - Conflict hints in the drawer.
@@ -59,7 +59,7 @@ Settings are environment variables, all optional. See [`.env.example`](.env.exam
 - Keyboard shortcuts: `/` focuses search, `n` creates a task.
 
 **Not done / known limits:**
-- **No login.** Each browser gets a random display name, which you can edit in âš™. Anyone with the link can edit the board.
+- **No login.** Each browser gets a random display name, which you can edit in ⚙. Anyone with the link can edit the board.
 - **One board, fixed columns.**
 - **Same-field conflicts are last-write-wins.** If two people save the same field, the later save wins. The drawer warns you while you are still typing, but there is no text merge or undo history.
 - **No offline queue.** A change made while the API is unreachable is rolled back with an error rather than retried later.
@@ -102,7 +102,7 @@ screen    = pending changes applied on top of confirmed
 2. **Newer wins, by `updatedAt`.** Duplicate events, and an event arriving before or after the HTTP response for the same change, are harmless. Deleted ids are remembered, so a late update can't bring a task back.
 3. **`PATCH` sends only the fields that changed.** Two people editing different fields of the same task both keep their changes.
 4. **Events are held back during a drag.** They are applied after the drop, once the move is registered, so cards never jump under the pointer.
-5. **The drawer keeps a draft of the field you are typing in.** Fields you haven't touched update live. If someone changes the field you're editing, your text stays and a note says *"Kabir changed this while you were editing â€” Use theirs"*. If someone deletes the task, the drawer says so instead of vanishing, and your text is still there to copy.
+5. **The drawer keeps a draft of the field you are typing in.** Fields you haven't touched update live. If someone changes the field you're editing, your text stays and a note says *"Kabir changed this while you were editing — Use theirs"*. If someone deletes the task, the drawer says so instead of vanishing, and your text is still there to copy.
 6. **Each tab recognises its own events by its client id.** Only other people's changes flash.
 
 ## 5. Coding agents used
@@ -118,7 +118,7 @@ Built with **Claude Code** (Anthropic's coding agent) running **Claude Opus 5.5*
 
 The brief says *"The API may occasionally fail to test error handling."* The server fails `FAILURE_RATE` of requests (10% by default) with `503 SIMULATED_FAILURE` *before* doing any work, so a failed request never changes data. The live stream, the health check and cron jobs are exempt.
 
-To watch a rollback on purpose, open **âš™ â†’ Simulated failures â†’ Always fail** and drag a card. It snaps back and a toast offers Retry. These settings apply only to your browser: they are sent as `X-Chaos-Failure-Rate` and `X-Chaos-Latency-Ms` headers. **Extra delay** makes the optimistic update easier to see.
+To watch a rollback on purpose, open **⚙ → Simulated failures → Always fail** and drag a card. It snaps back and a toast offers Retry. These settings apply only to your browser: they are sent as `X-Chaos-Failure-Rate` and `X-Chaos-Latency-Ms` headers. **Extra delay** makes the optimistic update easier to see.
 
 ## API
 
@@ -132,14 +132,72 @@ To watch a rollback on purpose, open **âš™ â†’ Simulated failures â†
 
 - **Tasks** use the brief's shape. `status` is one of `backlog`, `todo`, `in_progress` or `done`. `position` is fractional: a moved card gets the midpoint between its neighbours, so a move rewrites one row, even in a filtered view.
 - **Errors** are always `{ "error": { "code", "message" } }`, for example `400 VALIDATION_ERROR` or `404 TASK_NOT_FOUND`.
-- **Stream messages** are `id: <epoch>.<n>` plus `data: {"type":"task.updated","task":{â€¦},"changed":["status"],"actor":{"clientId":"â€¦","name":"Diya"}}`. There are also `event: ready`, `event: resync` and `event: presence` (the list of connected tabs; a stream opened with `?clientId=&name=` appears in it) messages, and a `: ping` every 15 seconds.
+- **Stream messages** are `id: <epoch>.<n>` plus `data: {"type":"task.updated","task":{…},"changed":["status"],"actor":{"clientId":"…","name":"Diya"}}`. There are also `event: ready`, `event: resync` and `event: presence` (the list of connected tabs; a stream opened with `?clientId=&name=` appears in it) messages, and a `: ping` every 15 seconds.
 
 ## Architecture
 
+**System overview.** The same Express app runs as one Vercel Function in production, or as a standalone Node server locally and in Docker.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser tab (React)"]
+    UI["Board · Drawer · Filters<br/>(filters and open task live in the URL)"]
+    Store["BoardStore<br/>confirmed + pending ops"]
+    RT["Realtime client<br/>(EventSource)"]
+    UI -- "user action" --> Store
+    Store -- "view = pending applied on confirmed" --> UI
+    RT -- "events / presence / resync" --> Store
+  end
+
+  subgraph API["Express app (Vercel Function, bom1)"]
+    REST["REST routes<br/>GET /api/board · POST/PATCH/DELETE /api/tasks"]
+    Chaos["Simulated failures<br/>(503 before any work)"]
+    Service["BoardService<br/>one transaction per write"]
+    SSE["GET /api/events<br/>(resumable SSE)"]
+    Hub["EventHub<br/>tails the event log"]
+    Presence["PresenceTracker<br/>who's online"]
+    Chaos --> REST --> Service
+    Service -- "commit → wake" --> Hub
+    Hub --> SSE
+    Presence --> SSE
+  end
+
+  subgraph DB["Postgres (Supabase ap-south-1 · PGlite locally)"]
+    Tasks[("kanban.tasks")]
+    Events[("kanban.events<br/>append-only log")]
+    Online[("kanban.presence")]
+  end
+
+  Store -- "HTTP + X-Client-Id" --> Chaos
+  Service -- "task row + event row<br/>under advisory lock" --> Tasks
+  Service --> Events
+  Hub -- "read events after cursor<br/>(instant locally, 1 s poll across instances)" --> Events
+  Presence --> Online
+  SSE -- "id: epoch.n + event JSON" --> RT
 ```
-Browser â”€â”€RESTâ”€â”€â–¶ Express app (one Vercel Function, or a standalone Node server) â”€â”€â–¶ Postgres
-   â–²                    â”‚ every write: task row + event row, one transaction          tasks Â· events Â· meta
-   â””â”€â”€â”€â”€â”€ SSE â—€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜ hub reads the events table (instant for local writes, 1 s poll otherwise)
+
+**One change, end to end.** How an optimistic move reaches another user, and how a failure rolls back.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Alice's tab
+  participant API as Express API
+  participant DB as Postgres
+  participant B as Bob's tab
+  A->>A: drag card → add pending op (UI updates instantly)
+  A->>API: PATCH /api/tasks/:id {status, position}
+  alt request succeeds
+    API->>DB: BEGIN · advisory lock · update task · insert event · COMMIT
+    API-->>A: 200 task (newer updatedAt)
+    A->>A: drop pending op, merge server copy into confirmed
+    DB-->>API: hub reads new event
+    API-->>B: SSE id: epoch.n, task.updated
+    B->>B: merge into confirmed if newer — Bob's own pending ops stay on top
+  else request fails (e.g. simulated 503)
+    API-->>A: 503 SIMULATED_FAILURE
+    A->>A: drop pending op = rollback (others' changes kept) + toast with Retry
+  end
 ```
 
 ```
