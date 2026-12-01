@@ -1,7 +1,9 @@
-import { Plus } from 'lucide-react';
+﻿import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ConnectionStatus } from '../store/board-store';
+import type { Presence } from '@shared/types';
 import { ConnectionBadge } from './ConnectionBadge';
+import { OnlineAvatars } from './OnlineAvatars';
 import { SettingsMenu } from './SettingsMenu';
 
 function Logo() {
@@ -17,10 +19,14 @@ function Logo() {
 
 export function Header({
   connection,
+  online,
+  selfId,
   onNewTask,
   filterBar,
 }: {
   connection: ConnectionStatus;
+  online: readonly Presence[];
+  selfId: string;
   onNewTask(): void;
   filterBar: ReactNode;
 }) {
@@ -33,6 +39,7 @@ export function Header({
         </h1>
         <ConnectionBadge status={connection} />
         <div className="ml-auto flex items-center gap-1.5">
+          <OnlineAvatars online={online} selfId={selfId} />
           <SettingsMenu />
           <button
             type="button"

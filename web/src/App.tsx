@@ -1,4 +1,4 @@
-import { TASK_STATUSES, type TaskStatus } from '@shared/constants';
+﻿import { TASK_STATUSES, type TaskStatus } from '@shared/constants';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Toaster } from 'sonner';
 import { Board } from './components/Board';
@@ -70,6 +70,8 @@ export function App() {
     <div className="min-h-dvh">
       <Header
         connection={board.connection}
+        online={board.online}
+        selfId={store.clientId}
         onNewTask={() => setCreatingIn('backlog')}
         filterBar={<FilterBar filters={filters} onChange={setFilters} assignees={assignees} searchRef={searchRef} />}
       />

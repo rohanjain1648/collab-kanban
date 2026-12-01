@@ -1,7 +1,7 @@
 import { COLUMNS } from '@shared/constants';
 import type { BoardEvent } from '@shared/types';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { clientId } from '../lib/identity';
+import { clientId, getDisplayName } from '../lib/identity';
 import { FakeApi, makeTask } from '../test/fixtures';
 import { BoardStore } from './board-store';
 import { connectRealtime, type EventSourceLike } from './realtime';
@@ -37,8 +37,8 @@ class FakeEventSource implements EventSourceLike {
     this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(data), lastEventId }));
   }
 
-  emit(type: string) {
-    for (const fn of this.listeners.get(type) ?? []) fn(new MessageEvent(type, { data: '{}' }));
+  emit(type: string, data = '{}') {
+    for (const fn of this.listeners.get(type) ?? []) fn(new MessageEvent(type, { data }));
   }
 
   fail(readyState: 0 | 2) {
@@ -152,6 +152,20 @@ test('event "resync" asks the store to refetch the board', async () => {
   connect();
   latest().emit('resync');
   expect(resync).toHaveBeenCalledTimes(1);
+});
+
+test('identifies the tab by name so others can see who is online', async () => {
+  await loadedStore('e1.4');
+  connect();
+  expect(new URL(latest().url, 'http://localhost').searchParams.get('name')).toBe(getDisplayName());
+});
+
+test('event "presence" updates who is online', async () => {
+  await loadedStore('e1.4');
+  const setPresence = vi.spyOn(store, 'setPresence');
+  connect();
+  latest().emit('presence', JSON.stringify([{ clientId: 'a', name: 'Alice' }]));
+  expect(setPresence).toHaveBeenCalledWith([{ clientId: 'a', name: 'Alice' }]);
 });
 
 test('close() stops the stream and any pending reconnect', async () => {

@@ -1,5 +1,6 @@
-import type { BoardEvent } from '@shared/types';
-import { clientId } from '../lib/identity';
+﻿import type { BoardEvent } from '@shared/types';
+import type { Presence } from '@shared/types';
+import { clientId, getDisplayName } from '../lib/identity';
 import type { BoardStore } from './board-store';
 
 /** The subset of EventSource this module uses (so tests can supply a fake). */
@@ -42,7 +43,7 @@ export function connectRealtime(opts: {
   function open(): void {
     retryTimer = null;
     if (closed) return;
-    const params = new URLSearchParams({ clientId });
+    const params = new URLSearchParams({ clientId, name: getDisplayName() });
     const cursor = store.getSnapshot().cursor;
     if (cursor) params.set('since', cursor);
 
@@ -63,6 +64,13 @@ export function connectRealtime(opts: {
       }
       store.applyEvent(event, message.lastEventId);
     };
+    es.addEventListener('presence', (message) => {
+      try {
+        store.setPresence(JSON.parse(String(message.data)) as Presence[]);
+      } catch {
+        // Ignore a malformed presence list; the next one replaces it.
+      }
+    });
     es.addEventListener('resync', () => {
       void store.resync();
     });

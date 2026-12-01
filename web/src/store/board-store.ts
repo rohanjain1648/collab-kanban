@@ -1,7 +1,7 @@
-import type { Priority, TaskStatus } from '@shared/constants';
+﻿import type { Priority, TaskStatus } from '@shared/constants';
 import { positionBetween } from '@shared/position';
 import type { TaskPatch } from '@shared/schemas';
-import type { BoardEvent, BoardResponse, Task, TaskField } from '@shared/types';
+import type { BoardEvent, BoardResponse, Presence, Task, TaskField } from '@shared/types';
 import { ApiError, type ApiClient } from '../lib/api';
 import {
   deriveTasks,
@@ -36,6 +36,8 @@ export interface BoardSnapshot {
   connection: ConnectionStatus;
   cursor: string | null;
   remoteChanges: ReadonlyMap<string, RemoteChange>;
+  /** Tabs connected to the live stream right now (including this one). */
+  online: readonly Presence[];
 }
 
 export interface NewTaskInput {
@@ -53,7 +55,7 @@ const MAX_REMOTE_CHANGES = 200;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function shortTitle(title: string): string {
-  return title.length > 40 ? `${title.slice(0, 39)}…` : title;
+  return title.length > 40 ? `${title.slice(0, 39)}â€¦` : title;
 }
 
 function failureMessage(verb: Verb, title: string, error: ApiError): string {
@@ -90,6 +92,7 @@ export class BoardStore {
   private phase: BoardSnapshot['phase'] = 'loading';
   private loadError: string | null = null;
   private connection: ConnectionStatus = 'connecting';
+  private online: readonly Presence[] = [];
   private cursor: string | null = null;
   private readonly remoteChanges = new Map<string, RemoteChange>();
   private readonly chains = new Map<string, Promise<void>>();
@@ -190,6 +193,16 @@ export class BoardStore {
       return;
     }
     this.applyEventNow(event, cursor);
+    this.emit();
+  }
+
+  /** This tab's id (its own events and presence entry carry it). */
+  get clientId(): string {
+    return this.deps.clientId;
+  }
+
+  setPresence(online: readonly Presence[]): void {
+    this.online = online;
     this.emit();
   }
 
@@ -347,6 +360,7 @@ export class BoardStore {
       connection: this.connection,
       cursor: this.cursor,
       remoteChanges: new Map(this.remoteChanges),
+      online: this.online,
     };
   }
 }

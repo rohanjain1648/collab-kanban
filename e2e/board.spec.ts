@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+﻿import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /** Opens the board in a fresh browser context (its own tab id) with a chosen display name. */
 async function openBoard(browser: Browser, name: string, path = '/'): Promise<Page> {
@@ -35,6 +35,11 @@ test('a task created, moved and deleted in one tab shows up in another without r
   const alice = await openBoard(browser, 'Alice');
   const bob = await openBoard(browser, 'Bob');
   const title = `Prepare demo ${Date.now()}`;
+
+  // Each tab sees the other person in the header's online avatars.
+  await expect(alice.getByTitle('Bob', { exact: true })).toBeVisible();
+  await expect(bob.getByTitle('Alice', { exact: true })).toBeVisible();
+  await expect(bob.getByTitle('Bob (you)', { exact: true })).toBeVisible();
 
   await alice.getByRole('button', { name: 'New task', exact: true }).click();
   await alice.getByLabel('Title', { exact: true }).fill(title);
@@ -94,16 +99,17 @@ test('my unsaved description survives a remote edit and shows the conflict hint'
 
   await card(alice, title).click();
   const aliceDescription = alice.getByLabel('Description', { exact: true });
-  await aliceDescription.fill('Alice is still typing this');
+  const run = Date.now();
+  await aliceDescription.fill(`Alice is still typing this ${run}`);
 
   await card(bob, title).click();
   const bobDescription = bob.getByLabel('Description', { exact: true });
-  await bobDescription.fill('Bob rewrote the description');
+  await bobDescription.fill(`Bob rewrote the description ${run}`);
   await bob.getByLabel('Title', { exact: true }).focus();
 
   await expect(alice.getByText('Bob changed this while you were editing.')).toBeVisible();
-  await expect(aliceDescription).toHaveValue('Alice is still typing this');
+  await expect(aliceDescription).toHaveValue(`Alice is still typing this ${run}`);
 
   await alice.getByRole('button', { name: 'Use theirs', exact: true }).click();
-  await expect(aliceDescription).toHaveValue('Bob rewrote the description');
+  await expect(aliceDescription).toHaveValue(`Bob rewrote the description ${run}`);
 });

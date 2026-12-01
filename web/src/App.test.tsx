@@ -128,6 +128,19 @@ test('the settings menu changes the display name and the simulated failure rate'
   expect(getChaosSettings().failureRate).toBe(1);
 });
 
+test('the header shows who is online, marking this tab as you', async () => {
+  await renderLoadedApp();
+  act(() =>
+    store.setPresence([
+      { clientId: 'me', name: 'Reviewer One' },
+      { clientId: 'b', name: 'Diya Sen' },
+    ]),
+  );
+  const group = screen.getByRole('group', { name: '2 people online' });
+  expect(within(group).getByTitle('Reviewer One (you)')).toBeInTheDocument();
+  expect(within(group).getByTitle('Diya Sen')).toBeInTheDocument();
+});
+
 test('the connection badge reflects the live stream', async () => {
   await renderLoadedApp();
   expect(screen.getByText('Connecting…')).toBeInTheDocument();

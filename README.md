@@ -1,4 +1,4 @@
-# Collab Kanban
+﻿# Collab Kanban
 
 A collaborative Kanban board. Several people edit the same board, and everyone's changes appear live without a reload. The frontend is React + TypeScript, the API is Node.js (Express) on Postgres, and live updates arrive over a resumable Server-Sent Events stream.
 
@@ -22,7 +22,7 @@ There is no database to install. Without `DATABASE_URL`, the API uses [PGlite](h
 
 | Command | What it does |
 |---|---|
-| `npm test` | Unit, API and component tests (Vitest, 190 tests) |
+| `npm test` | Unit, API and component tests (Vitest, 196 tests) |
 | `npx playwright install chromium`, then `npm run test:e2e` | End-to-end tests with two browsers on one board |
 | `npm run build` | Type-check everything and build the frontend |
 | `npm run build:web && SERVE_STATIC=web/dist npm start` | Production-like single server on http://localhost:3001 |
@@ -51,18 +51,18 @@ Settings are environment variables, all optional. See [`.env.example`](.env.exam
 | URL state | `?q=`, `?priority=` and `?assignee=` (repeatable), plus `?task=` for the open drawer. Restored on refresh and on back/forward. |
 
 **Also included:**
-- The API fails on purpose, with a per-browser control in ⚙ (see [Simulated failures](#simulated-failures)).
+- The API fails on purpose, with a per-browser control in âš™ (see [Simulated failures](#simulated-failures)).
+- **Who's online:** avatars in the header for everyone connected, including people on other server instances (your own is marked *(you)*).
 - A connection badge (Live, Reconnecting or Offline).
 - Conflict hints in the drawer.
 - Gap-free reconnects.
 - Keyboard shortcuts: `/` focuses search, `n` creates a task.
 
 **Not done / known limits:**
-- **No login.** Each browser gets a random display name, which you can edit in ⚙. Anyone with the link can edit the board.
+- **No login.** Each browser gets a random display name, which you can edit in âš™. Anyone with the link can edit the board.
 - **One board, fixed columns.**
 - **Same-field conflicts are last-write-wins.** If two people save the same field, the later save wins. The drawer warns you while you are still typing, but there is no text merge or undo history.
 - **No offline queue.** A change made while the API is unreachable is rolled back with an error rather than retried later.
-- **No "who's online" list.**
 - **Vercel stream limits.** The event stream is closed every 4 minutes on purpose and resumes immediately. An event written by a different serverless instance can take up to about a second to arrive.
 - **No list virtualisation.** The board is capped at 500 tasks.
 
@@ -102,7 +102,7 @@ screen    = pending changes applied on top of confirmed
 2. **Newer wins, by `updatedAt`.** Duplicate events, and an event arriving before or after the HTTP response for the same change, are harmless. Deleted ids are remembered, so a late update can't bring a task back.
 3. **`PATCH` sends only the fields that changed.** Two people editing different fields of the same task both keep their changes.
 4. **Events are held back during a drag.** They are applied after the drop, once the move is registered, so cards never jump under the pointer.
-5. **The drawer keeps a draft of the field you are typing in.** Fields you haven't touched update live. If someone changes the field you're editing, your text stays and a note says *"Kabir changed this while you were editing — Use theirs"*. If someone deletes the task, the drawer says so instead of vanishing, and your text is still there to copy.
+5. **The drawer keeps a draft of the field you are typing in.** Fields you haven't touched update live. If someone changes the field you're editing, your text stays and a note says *"Kabir changed this while you were editing â€” Use theirs"*. If someone deletes the task, the drawer says so instead of vanishing, and your text is still there to copy.
 6. **Each tab recognises its own events by its client id.** Only other people's changes flash.
 
 ## 5. Coding agents used
@@ -118,7 +118,7 @@ Built with **Claude Code** (Anthropic's coding agent) running **Claude Opus 5.5*
 
 The brief says *"The API may occasionally fail to test error handling."* The server fails `FAILURE_RATE` of requests (10% by default) with `503 SIMULATED_FAILURE` *before* doing any work, so a failed request never changes data. The live stream, the health check and cron jobs are exempt.
 
-To watch a rollback on purpose, open **⚙ → Simulated failures → Always fail** and drag a card. It snaps back and a toast offers Retry. These settings apply only to your browser: they are sent as `X-Chaos-Failure-Rate` and `X-Chaos-Latency-Ms` headers. **Extra delay** makes the optimistic update easier to see.
+To watch a rollback on purpose, open **âš™ â†’ Simulated failures â†’ Always fail** and drag a card. It snaps back and a toast offers Retry. These settings apply only to your browser: they are sent as `X-Chaos-Failure-Rate` and `X-Chaos-Latency-Ms` headers. **Extra delay** makes the optimistic update easier to see.
 
 ## API
 
@@ -132,14 +132,14 @@ To watch a rollback on purpose, open **⚙ → Simulated failures → Always fai
 
 - **Tasks** use the brief's shape. `status` is one of `backlog`, `todo`, `in_progress` or `done`. `position` is fractional: a moved card gets the midpoint between its neighbours, so a move rewrites one row, even in a filtered view.
 - **Errors** are always `{ "error": { "code", "message" } }`, for example `400 VALIDATION_ERROR` or `404 TASK_NOT_FOUND`.
-- **Stream messages** are `id: <epoch>.<n>` plus `data: {"type":"task.updated","task":{…},"changed":["status"],"actor":{"clientId":"…","name":"Diya"}}`. There are also `event: ready` and `event: resync` messages, and a `: ping` every 15 seconds.
+- **Stream messages** are `id: <epoch>.<n>` plus `data: {"type":"task.updated","task":{â€¦},"changed":["status"],"actor":{"clientId":"â€¦","name":"Diya"}}`. There are also `event: ready`, `event: resync` and `event: presence` (the list of connected tabs; a stream opened with `?clientId=&name=` appears in it) messages, and a `: ping` every 15 seconds.
 
 ## Architecture
 
 ```
-Browser ──REST──▶ Express app (one Vercel Function, or a standalone Node server) ──▶ Postgres
-   ▲                    │ every write: task row + event row, one transaction          tasks · events · meta
-   └───── SSE ◀─────────┘ hub reads the events table (instant for local writes, 1 s poll otherwise)
+Browser â”€â”€RESTâ”€â”€â–¶ Express app (one Vercel Function, or a standalone Node server) â”€â”€â–¶ Postgres
+   â–²                    â”‚ every write: task row + event row, one transaction          tasks Â· events Â· meta
+   â””â”€â”€â”€â”€â”€ SSE â—€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜ hub reads the events table (instant for local writes, 1 s poll otherwise)
 ```
 
 ```
@@ -158,7 +158,7 @@ docs/     design and implementation plan
 
 ## Tests
 
-- **190 Vitest tests** cover:
+- **196 Vitest tests** cover:
   - Shared rules.
   - The board service, run on a real embedded Postgres.
   - The REST API and the SSE stream, including replay, resync, heartbeats and stream duration.
@@ -166,7 +166,7 @@ docs/     design and implementation plan
   - URL state and filters.
   - The React components.
 - **4 Playwright tests** use two browser contexts on one board:
-  - Live create, move and delete.
+  - Live create, move and delete, and each tab seeing the other in the online avatars.
   - A forced server failure rolling back with a toast.
   - Filters restored after a reload.
   - A conflict hint that keeps unsaved text.

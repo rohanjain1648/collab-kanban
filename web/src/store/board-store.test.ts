@@ -276,6 +276,13 @@ describe('real-time events', () => {
     expect(store.getSnapshot().cursor).toBe(`${EPOCH}.9`);
   });
 
+  test('setPresence publishes who is online', async () => {
+    await loaded([]);
+    expect(store.getSnapshot().online).toEqual([]);
+    store.setPresence([{ clientId: 'a', name: 'Alice' }]);
+    expect(store.getSnapshot().online).toEqual([{ clientId: 'a', name: 'Alice' }]);
+  });
+
   test('subscribers are notified and the snapshot is stable between changes', async () => {
     const listener = vi.fn();
     store.subscribe(listener);
