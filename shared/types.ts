@@ -39,6 +39,12 @@ export type BoardEvent =
   | { type: 'task.updated'; task: Task; changed: TaskField[]; actor: Actor }
   | { type: 'task.deleted'; taskId: string; actor: Actor };
 
+/** A browser tab currently connected to the live stream (sent as `event: presence`). */
+export interface Presence {
+  clientId: string;
+  name: string;
+}
+
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };
 }

@@ -6,6 +6,7 @@ import type { Db } from './db/client.js';
 import { chaosMiddleware } from './http/chaos.js';
 import { errorHandler, HttpError, notFoundHandler } from './http/errors.js';
 import type { EventHub } from './realtime/hub.js';
+import type { PresenceTracker } from './realtime/presence.js';
 import { eventsHandler } from './realtime/sse.js';
 import { pruneEvents } from './tasks/repository.js';
 import { taskRoutes } from './tasks/routes.js';
@@ -15,6 +16,7 @@ export interface AppDeps {
   config: Config;
   db: Db;
   hub: EventHub;
+  presence: PresenceTracker;
   service: BoardService;
   /** Random id of this database; prefixes every event-stream cursor. */
   epoch: string;

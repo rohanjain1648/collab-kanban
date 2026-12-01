@@ -15,6 +15,8 @@ export interface Config {
   heartbeatMs: number;
   /** How often the event hub checks the database for events written by other instances. */
   pollMs: number;
+  /** How often each instance re-reads who is online (catches tabs on other instances). */
+  presencePollMs: number;
   /** How many recent events are kept for replay. */
   eventRetention: number;
   cronSecret: string | null;
@@ -49,6 +51,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sseMaxMs: readNumber(env.SSE_MAX_MS, onVercel ? 240_000 : 0, 0, 24 * 60 * 60 * 1000),
     heartbeatMs: readNumber(env.HEARTBEAT_MS, 15_000, 10, 120_000),
     pollMs: readNumber(env.POLL_MS, 1_000, 10, 60_000),
+    presencePollMs: readNumber(env.PRESENCE_POLL_MS, 5_000, 50, 60_000),
     eventRetention: readNumber(env.EVENT_RETENTION, 5_000, 100, 1_000_000),
     cronSecret: readString(env.CRON_SECRET),
     serveStatic: readString(env.SERVE_STATIC),

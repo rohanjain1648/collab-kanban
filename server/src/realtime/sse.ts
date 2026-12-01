@@ -4,11 +4,24 @@ import { formatCursor, parseCursor } from '../../../shared/cursor.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { eventBounds } from '../tasks/repository.js';
+import { LIMITS } from '../../../shared/constants.js';
+import type { Presence } from '../../../shared/types.js';
 import type { EventHub, HubClient } from './hub.js';
+import type { PresenceTracker } from './presence.js';
+
+const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+function presenceFromQuery(query: Record<string, unknown>): Presence | null {
+  const clientId = typeof query.clientId === 'string' ? query.clientId : '';
+  if (!CLIENT_ID_PATTERN.test(clientId)) return null;
+  const name = (typeof query.name === 'string' ? query.name : '').trim().slice(0, LIMITS.clientName);
+  return { clientId, name: name || 'Someone' };
+}
 
 export interface EventsHandlerDeps {
   db: Db;
   hub: EventHub;
+  presence: PresenceTracker;
   epoch: string;
   config: Pick<Config, 'sseMaxMs' | 'heartbeatMs'>;
 }
@@ -67,7 +80,22 @@ export function eventsHandler(deps: EventsHandlerDeps): RequestHandler {
     };
     const unregister = deps.hub.register(client);
 
-    const heartbeat = setInterval(() => write(': ping\n\n'), deps.config.heartbeatMs);
+    // Presence: a tab that identifies itself is listed while its stream is open.
+    const self = presenceFromQuery(req.query);
+    try {
+      if (self) await deps.presence.join(self);
+      else await deps.presence.refresh();
+    } catch (error) {
+      console.error('[sse] presence join failed:', error instanceof Error ? error.message : error);
+    }
+    const unsubscribePresence = deps.presence.subscribe((list) =>
+      write(`event: presence\ndata: ${JSON.stringify(list)}\n\n`),
+    );
+
+    const heartbeat = setInterval(() => {
+      write(': ping\n\n');
+      if (self) void deps.presence.touch(self).catch(() => undefined);
+    }, deps.config.heartbeatMs);
     const lifetime =
       deps.config.sseMaxMs > 0
         ? setTimeout(() => {
@@ -83,6 +111,8 @@ export function eventsHandler(deps: EventsHandlerDeps): RequestHandler {
       clearInterval(heartbeat);
       if (lifetime) clearTimeout(lifetime);
       unregister();
+      unsubscribePresence();
+      if (self) void deps.presence.leave(self.clientId).catch(() => undefined);
     }
     res.on('close', cleanup);
   };

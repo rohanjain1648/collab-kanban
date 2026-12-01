@@ -28,6 +28,11 @@ const STATEMENTS = [
      key   text PRIMARY KEY,
      value text NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS kanban.presence (
+     client_id text PRIMARY KEY,
+     name      text NOT NULL,
+     last_seen timestamptz NOT NULL DEFAULT now()
+   )`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

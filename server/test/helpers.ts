@@ -16,6 +16,7 @@ export async function makeTestRuntime(overrides: Partial<Config> = {}): Promise<
     },
     async close() {
       runtime.hub.stop();
+      runtime.presence.stop();
       await runtime.db.close();
     },
   };
